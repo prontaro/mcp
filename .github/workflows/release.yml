@@ -1,0 +1,99 @@
+name: Publish CLI npm
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: CLI version X.Y.Z
+        required: true
+        type: string
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {runner: ubuntu-latest, os: linux, cpu: x64, node: node-v24.23.0-linux-x64.tar.xz, sha: 2fc22187ff0f84142061112bb34fa8e1f5161172f0735b8aa98ba45917fa2369}
+          - {runner: macos-15, os: darwin, cpu: arm64, node: node-v24.23.0-darwin-arm64.tar.gz, sha: fceeebf57c1f4f18aa6aa92114e60e3a55fa8a31210fffac52a2886b24a957c6}
+          - {runner: windows-2025, os: win32, cpu: x64, node: node-v24.23.0-win-x64.zip, sha: 7f8cb5585b380e593928948c25f94dedea987f5f5a8d51fbbf3b2a1511cc8772}
+    runs-on: ${{ matrix.runner }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Fetch source
+        run: |
+          git init .
+          git remote add origin https://github.com/prontaro/mcp.git
+          git fetch --depth=1 origin '${{ github.sha }}'
+          git checkout --detach FETCH_HEAD
+      - name: Pin Node 24.23.0
+        run: |
+          set -euo pipefail
+          curl -fsSLo '${{ matrix.node }}' 'https://nodejs.org/dist/v24.23.0/${{ matrix.node }}'
+          if command -v sha256sum >/dev/null 2>&1; then
+            echo '${{ matrix.sha }}  ${{ matrix.node }}' | sha256sum -c -
+          else
+            echo '${{ matrix.sha }}  ${{ matrix.node }}' | shasum -a 256 -c -
+          fi
+          mkdir -p .ci/node
+          if [ '${{ runner.os }}' = Windows ]; then /c/Windows/System32/tar.exe -xf '${{ matrix.node }}' -C .ci/node --strip-components=1; else tar -xf '${{ matrix.node }}' -C .ci/node --strip-components=1; fi
+          sh scripts/ci-npm.sh
+      - name: Verify signed release and smoke local package
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          test "$(node --version)" = v24.23.0
+          test "$(npm --version)" = 12.2.3
+          node scripts/stage.mjs "$VERSION" https://dl.prontaro.net/cli .ci/packs
+          mkdir -p .ci/install
+          cd .ci/install
+          npm install --ignore-scripts --no-save "../packs/prontaro-$VERSION.tgz" "../packs/prontaro-cli-${{ matrix.os }}-${{ matrix.cpu }}-$VERSION.tgz"
+          printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"smoke","version":"1"}}}' '{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}' | npx -y prontaro mcp > frames.jsonl
+          node -e 'const fs=require("fs");const a=fs.readFileSync("frames.jsonl","utf8").trim().split("\n").map(JSON.parse);if(a.length!==2||a[0].id!==1||a[1].id!==2||!a[1].result.tools.length)process.exit(1)'
+
+  publish:
+    timeout-minutes: 20
+    needs: smoke
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Fetch source
+        run: |
+          git init .
+          git remote add origin https://github.com/prontaro/mcp.git
+          git fetch --depth=1 origin '${{ github.sha }}'
+          git checkout --detach FETCH_HEAD
+      - name: Pin Node 24.23.0
+        run: |
+          set -euo pipefail
+          curl -fsSLo node-v24.23.0-linux-x64.tar.xz https://nodejs.org/dist/v24.23.0/node-v24.23.0-linux-x64.tar.xz
+          echo '2fc22187ff0f84142061112bb34fa8e1f5161172f0735b8aa98ba45917fa2369  node-v24.23.0-linux-x64.tar.xz' | sha256sum -c -
+          mkdir -p .ci/node
+          tar -xf node-v24.23.0-linux-x64.tar.xz -C .ci/node --strip-components=1
+          sh scripts/ci-npm.sh
+      - name: Stage and publish npm
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          test "$(node --version)" = v24.23.0
+          test "$(npm --version)" = 12.2.3
+          node scripts/stage.mjs "$VERSION" https://dl.prontaro.net/cli .ci/packs
+          node scripts/publish-npm.mjs "$VERSION" .ci/packs

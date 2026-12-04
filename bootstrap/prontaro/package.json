@@ -1,0 +1,16 @@
+{
+  "name": "prontaro",
+  "version": "0.0.0-0",
+  "description": "Bootstrap placeholder for prontaro CLI",
+  "bin": {
+    "prontaro": "bin/prontaro.js"
+  },
+  "files": [
+    "bin"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/prontaro/mcp.git"
+  }
+}

@@ -1,0 +1,70 @@
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  smoke:
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {runner: ubuntu-latest, cli: prontaro_linux_amd64.tar.gz, cli_sha: 106e3a05ed30b75f0aa7e7636f412d63930dcb677aaaa858bc8eed8768777ca7, node: node-v24.23.0-linux-x64.tar.xz, node_sha: 2fc22187ff0f84142061112bb34fa8e1f5161172f0735b8aa98ba45917fa2369}
+          - {runner: macos-15, cli: prontaro_darwin_arm64.tar.gz, cli_sha: 146b77ffe8f8fbaa40e61ce12249b2b98259c6984c025989fe131cc7d07c5708, node: node-v24.23.0-darwin-arm64.tar.gz, node_sha: fceeebf57c1f4f18aa6aa92114e60e3a55fa8a31210fffac52a2886b24a957c6}
+          - {runner: windows-2025, cli: prontaro_windows_amd64.zip, cli_sha: bccb7c23de4817e216e1380613b235b72f295b613271033391058c2e029552d6, node: node-v24.23.0-win-x64.zip, node_sha: 7f8cb5585b380e593928948c25f94dedea987f5f5a8d51fbbf3b2a1511cc8772}
+    runs-on: ${{ matrix.runner }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Fetch source
+        run: |
+          git init .
+          git remote add origin https://github.com/prontaro/mcp.git
+          git fetch --depth=1 origin '${{ github.event.pull_request.head.sha || github.sha }}'
+          git checkout --detach FETCH_HEAD
+      - name: Pin Node and CLI
+        run: |
+          set -euo pipefail
+          curl -fsSLo '${{ matrix.node }}' 'https://nodejs.org/dist/v24.23.0/${{ matrix.node }}'
+          if command -v sha256sum >/dev/null 2>&1; then
+            echo '${{ matrix.node_sha }}  ${{ matrix.node }}' | sha256sum -c -
+          else
+            echo '${{ matrix.node_sha }}  ${{ matrix.node }}' | shasum -a 256 -c -
+          fi
+          mkdir -p .ci/node .ci/cli
+          if [ '${{ runner.os }}' = Windows ]; then /c/Windows/System32/tar.exe -xf '${{ matrix.node }}' -C .ci/node --strip-components=1; else tar -xf '${{ matrix.node }}' -C .ci/node --strip-components=1; fi
+          curl -fsSLo '${{ matrix.cli }}' 'https://dl.prontaro.net/cli/v0.5.0/${{ matrix.cli }}'
+          if command -v sha256sum >/dev/null 2>&1; then
+            echo '${{ matrix.cli_sha }}  ${{ matrix.cli }}' | sha256sum -c -
+          else
+            echo '${{ matrix.cli_sha }}  ${{ matrix.cli }}' | shasum -a 256 -c -
+          fi
+          if [ '${{ runner.os }}' = Windows ]; then /c/Windows/System32/tar.exe -xf '${{ matrix.cli }}' -C .ci/cli; else tar -xf '${{ matrix.cli }}' -C .ci/cli; fi
+          sh scripts/ci-npm.sh
+          if [ '${{ runner.os }}' = Windows ]; then
+            cygpath -w "$PWD/.ci/cli" >> "$GITHUB_PATH"
+          else
+            echo "$PWD/.ci/cli" >> "$GITHUB_PATH"
+          fi
+      - name: Test launcher and package
+        run: |
+          set -euo pipefail
+          test "$(node --version)" = v24.23.0
+          test "$(npm --version)" = 12.2.3
+          export PRONTARO_CLI_PATH="$PWD/.ci/cli/prontaro"
+          if [ '${{ runner.os }}' = Windows ]; then export PRONTARO_CLI_PATH="$(cygpath -w "$PWD/.ci/cli/prontaro.exe")"; fi
+          node --test test/launcher.test.mjs
+          mkdir -p .ci/release/v0.5.0
+          for asset in SHA256SUMS SHA256SUMS.sig prontaro_linux_amd64.tar.gz prontaro_linux_arm64.tar.gz prontaro_darwin_amd64.tar.gz prontaro_darwin_arm64.tar.gz prontaro_windows_amd64.zip prontaro_windows_arm64.zip; do
+            curl -fsSLo ".ci/release/v0.5.0/$asset" "https://dl.prontaro.net/cli/v0.5.0/$asset"
+          done
+          release_root="$PWD/.ci/release"
+          if [ '${{ runner.os }}' = Windows ]; then release_root="$(cygpath -w "$release_root")"; fi
+          PRONTARO_TEST_RELEASE_ROOT="$release_root" node --test test/package.test.mjs
+          npm pack --dry-run --json
+          npm install --package-lock-only --ignore-scripts
+          npm audit --json
