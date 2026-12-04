@@ -37,7 +37,11 @@ if(import.meta.main) {
     view:async(name,tag)=>npm(['view',`${name}@${tag}`,'version'],{missing:true}),
     publish:async(name,v)=>{
       const file=name==='prontaro'?`prontaro-${v}.tgz`:`prontaro-cli-${name.split('cli-')[1]}-${v}.tgz`;
-      npm(['publish',join(outDir,file),'--access','public','--provenance']);
+      try { npm(['publish',join(outDir,file),'--access','public','--provenance']); }
+      catch(err) {
+        // npm is still processing an earlier publish of this version: it is ours, wait for it below.
+        if(!/E409|previously (staged|published) version/.test(err.message)) throw err;
+      }
     }
   };
   publishNpm(version,runner).catch(err=>{process.stderr.write(`${err.message}\n`);process.exitCode=1;});
