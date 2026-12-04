@@ -21,6 +21,8 @@ Claude Code:
 claude mcp add prontaro -- npx -y @prontaro/mcp
 ```
 
+On Windows (not WSL): `claude mcp add prontaro -- cmd /c npx -y @prontaro/mcp`.
+
 Cursor and other clients (`mcp.json`):
 
 ```json
