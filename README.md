@@ -5,6 +5,8 @@ Let Claude Code, Cursor and other MCP clients see the HTTP requests that reach y
 request to your local app. Useful when you build webhooks, OAuth callbacks or any integration that calls your local
 server from the internet.
 
+![A webhook fails with 500; Claude Code reads it through Prontaro MCP, fixes the handler and replays it: 200](docs/demo.gif)
+
 Everything runs on your machine: the server reads the local inspector of the prontaro CLI. Secrets in headers and
 bodies are always redacted. Starting, stopping and sharing tunnels stays in your hands — the agent cannot do it.
 
