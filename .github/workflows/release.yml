@@ -63,7 +63,7 @@ jobs:
           node -e 'const fs=require("fs");const a=fs.readFileSync("frames.jsonl","utf8").trim().split("\n").map(JSON.parse);if(a.length!==2||a[0].id!==1||a[1].id!==2||!a[1].result.tools.length)process.exit(1)'
 
   publish:
-    timeout-minutes: 20
+    timeout-minutes: 30
     needs: smoke
     runs-on: ubuntu-latest
     environment: npm

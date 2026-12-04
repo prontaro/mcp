@@ -7,7 +7,7 @@ const parts=s=>s.split(/[.-]/).slice(0,3).map(Number);
 function compare(a,b) {const x=parts(a),y=parts(b);for(let i=0;i<3;i++) if(x[i]!==y[i]) return x[i]-y[i];return 0;}
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 
-export async function publishNpm(version,runner,{deadlineMs=90000,sleep=wait,now=Date.now}={}) {
+export async function publishNpm(version,runner,{deadlineMs=15*60000,sleep=wait,now=Date.now}={}) {
   if(!/^\d+\.\d+\.\d+$/.test(version)) throw new Error('Expected version X.Y.Z');
   const latest=await runner.view('prontaro','latest');
   if(latest && compare(version,latest)<0) throw new Error(`prontaro@latest ${latest} is newer than ${version}. Release a newer CLI version.`);
@@ -18,7 +18,7 @@ export async function publishNpm(version,runner,{deadlineMs=90000,sleep=wait,now
   for(const row of platforms) {
     while(await runner.view(row.package,version)!==version) {
       if(now()>=deadline) throw new Error(`npm pending: ${row.package}@${version} is not visible yet. Retry the same release.`);
-      await sleep(2000);
+      await sleep(10000);
     }
   }
   if(await runner.view('prontaro',version)!==version) await runner.publish('prontaro',version);
