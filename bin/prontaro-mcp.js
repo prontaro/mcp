@@ -18,7 +18,7 @@ function findCLI(pathValue = process.env.PATH || '', platform = process.platform
 function main(argv = process.argv.slice(2)) {
   const cli = findCLI();
   if (!cli) {
-    process.stderr.write('prontaro CLI not found in PATH. Install it: https://prontaro.com/docs/cli/\n');
+    process.stderr.write('prontaro CLI not found in PATH. Install it: https://prontaro.com/docs/cli/overview/\n');
     process.exitCode = 7;
     return;
   }
@@ -27,7 +27,7 @@ function main(argv = process.argv.slice(2)) {
   for (const signal of ['SIGTERM', 'SIGHUP']) {
     process.on(signal, () => { if (!child.killed) child.kill(signal); });
   }
-  child.on('error', () => { process.stderr.write('Could not start prontaro CLI. Reinstall it: https://prontaro.com/docs/cli/\n'); process.exitCode = 7; });
+  child.on('error', () => { process.stderr.write('Could not start prontaro CLI. Reinstall it: https://prontaro.com/docs/cli/overview/\n'); process.exitCode = 7; });
   child.on('exit', (code, signal) => { process.exitCode = code ?? (128 + signalConstants.signals[signal]); });
 }
 if (require.main === module) main();

@@ -50,7 +50,7 @@ function extractZip(bytes,name) {
 }
 function extract(bytes,row) {return row.ext==='zip'?extractZip(bytes,row.executable):extractTar(bytes,row.executable);}
 function manifest(row,version) {
-  return {name:row.package,version,description:'Closed prontaro CLI binary; see LICENSE for terms.',os:[row.os],cpu:[row.cpu],preferUnplugged:true,files:['bin','LICENSE','NOTICE','README.md'],license:'SEE LICENSE IN LICENSE',repository:{type:'git',url:'https://github.com/prontaro/mcp.git'}};
+  return {name:row.package,version,description:`prontaro CLI binary for ${row.os} ${row.cpu}. Install the prontaro package instead of this one. See LICENSE for terms.`,os:[row.os],cpu:[row.cpu],preferUnplugged:true,files:['bin','LICENSE','NOTICE','README.md'],license:'SEE LICENSE IN LICENSE',repository:{type:'git',url:'https://github.com/prontaro/mcp.git'}};
 }
 async function pack(pkg,out) {
   await mkdir(out,{recursive:true});
@@ -94,7 +94,7 @@ export async function stage(version,cdnRoot,outDir,{bootstrap=false}={}) {
   if(!bootstrap) {
     const dir=join(workspace,'prontaro');await mkdir(join(dir,'bin'),{recursive:true});await mkdir(join(dir,'lib'));
     const optionalDependencies=Object.fromEntries(platforms.map(row=>[row.package,version]));
-    await writeFile(join(dir,'package.json'),JSON.stringify({name:'prontaro',version,description:'JavaScript launcher for the closed prontaro CLI binary',bin:{prontaro:'bin/prontaro.mjs'},files:['bin','lib','LICENSE','NOTICE','README.md'],optionalDependencies,license:'MIT',repository:{type:'git',url:'https://github.com/prontaro/mcp.git'}},null,2));
+    await writeFile(join(dir,'package.json'),JSON.stringify({name:'prontaro',version,description:'Public HTTPS and TCP tunnels to localhost, a webhook inspector with replay, and access to IP-allowlisted databases from a static outbound IP.',keywords:['tunnel','localhost','localhost-tunnel','webhook','webhooks','webhook-inspector','port-forwarding','static-ip','static-outbound-ip','dedicated-ipv4','ip-allowlist','mcp','cli'],homepage:'https://prontaro.com/',bin:{prontaro:'bin/prontaro.mjs'},files:['bin','lib','LICENSE','NOTICE','README.md'],optionalDependencies,license:'MIT',repository:{type:'git',url:'https://github.com/prontaro/mcp.git'}},null,2));
     await copyFile(new URL('../bin/prontaro.mjs',import.meta.url),join(dir,'bin/prontaro.mjs'));
     await copyFile(new URL('../lib/platform.mjs',import.meta.url),join(dir,'lib/platform.mjs'));
     await copyFile(new URL('../LICENSE',import.meta.url),join(dir,'LICENSE'));

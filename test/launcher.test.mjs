@@ -22,7 +22,7 @@ test('PATH launcher preserves arguments, exit and stdout', {skip: process.platfo
 test('missing PATH gives installer and code 7 with empty stdout', () => {
   const got = run(mkdtempSync(join(tmpdir(), 'mcp-empty-')));
   assert.equal(got.status, 7); assert.equal(got.stdout, '');
-  assert.equal(got.stderr.trim(), 'prontaro CLI not found in PATH. Install it: https://prontaro.com/docs/cli/');
+  assert.equal(got.stderr.trim(), 'prontaro CLI not found in PATH. Install it: https://prontaro.com/docs/cli/overview/');
 });
 
 test('manifest identity and bootstrap refusal', () => {
