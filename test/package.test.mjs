@@ -131,7 +131,8 @@ test('valid signed release builds seven npm tarballs', {skip:!release}, (t) => {
     const meta=JSON.parse(spawnSync('tar',['-xOzf',name,'package/package.json'],{cwd:out,encoding:'utf8'}).stdout);
     assert.equal(meta.version,'0.5.0');
     if(meta.name==='prontaro') {
-      assert.match(meta.description,/closed/i);
+      // the page says what the program is for; that the binaries are closed is said in README, NOTICE and LICENSE
+      assert.match(meta.description,/localhost|prontaro CLI binary/);
       assert.match(spawnSync('tar',['-xOzf',name,'package/README.md'],{cwd:out,encoding:'utf8'}).stdout,/closed/i);
       assert.equal(Object.keys(meta.optionalDependencies).length,6);
       assert.ok(Object.values(meta.optionalDependencies).every(v=>v==='0.5.0'));
