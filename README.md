@@ -1,5 +1,7 @@
 # Prontaro MCP
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-prontaro-mcp-89f340ef/badge.svg)](https://www.tensorblock.co/mcp/servers/github-prontaro-mcp-89f340ef)
+
 Let Claude Code, Cursor and other MCP clients see the HTTP requests that reach your
 [Prontaro](https://prontaro.com) tunnel: list them, wait for the next one, read headers and bodies, and replay a
 request to your local app. Useful when you build webhooks, OAuth callbacks or any integration that calls your local
